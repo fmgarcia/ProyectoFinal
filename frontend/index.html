@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predicción de Precios de Viviendas - Boston Housing</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <h1 class="text-3xl font-bold flex items-center gap-3">
+                <i class="fas fa-home"></i>
+                Predicción de Precios de Viviendas - Boston Housing
+            </h1>
+            <p class="mt-2 text-blue-100">Sistema de Machine Learning para predecir precios usando Linear Regression, Ridge y Lasso</p>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8">
+        <!-- Status Bar -->
+        <div id="statusBar" class="mb-6"></div>
+
+        <!-- Tabs Navigation -->
+        <div class="bg-white rounded-lg shadow-md mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="flex -mb-px">
+                    <button onclick="switchTab('prediction')" class="tab-button active px-6 py-3 border-b-2 font-medium text-sm" data-tab="prediction">
+                        <i class="fas fa-calculator mr-2"></i>Predicción
+                    </button>
+                    <button onclick="switchTab('training')" class="tab-button px-6 py-3 border-b-2 font-medium text-sm" data-tab="training">
+                        <i class="fas fa-brain mr-2"></i>Entrenamiento
+                    </button>
+                    <button onclick="switchTab('visualization')" class="tab-button px-6 py-3 border-b-2 font-medium text-sm" data-tab="visualization">
+                        <i class="fas fa-chart-line mr-2"></i>Visualizaciones
+                    </button>
+                    <button onclick="switchTab('evaluation')" class="tab-button px-6 py-3 border-b-2 font-medium text-sm" data-tab="evaluation">
+                        <i class="fas fa-tasks mr-2"></i>Evaluación
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Prediction Tab -->
+        <div id="predictionTab" class="tab-content">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Input Form -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-2xl font-bold mb-4 text-gray-800">
+                            <i class="fas fa-edit mr-2"></i>Datos de la Vivienda
+                        </h2>
+                        
+                        <!-- Model Selector -->
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Modelo a Utilizar</label>
+                            <select id="modelSelect" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="linear">Regresión Lineal</option>
+                                <option value="ridge">Ridge Regression</option>
+                                <option value="lasso">Lasso Regression</option>
+                            </select>
+                        </div>
+
+                        <form id="predictionForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- CRIM -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    CRIM <span class="text-gray-500 text-xs">(0-100)</span>
+                                </label>
+                                <input type="number" name="CRIM" step="0.01" placeholder="0.00632" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Tasa de criminalidad per cápita">
+                                <span class="text-xs text-gray-500">Tasa de criminalidad per cápita</span>
+                            </div>
+
+                            <!-- ZN -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    ZN <span class="text-gray-500 text-xs">(0-100)</span>
+                                </label>
+                                <input type="number" name="ZN" step="0.01" placeholder="18.0"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Proporción de tierra residencial">
+                                <span class="text-xs text-gray-500">Proporción de tierra residencial</span>
+                            </div>
+
+                            <!-- INDUS -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    INDUS <span class="text-gray-500 text-xs">(0-30)</span>
+                                </label>
+                                <input type="number" name="INDUS" step="0.01" placeholder="2.31"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Proporción de acres de negocio no minorista">
+                                <span class="text-xs text-gray-500">Acres de negocio no minorista</span>
+                            </div>
+
+                            <!-- CHAS -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    CHAS <span class="text-gray-500 text-xs">(0 o 1)</span>
+                                </label>
+                                <select name="CHAS" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        title="Limita con el río Charles">
+                                    <option value="0">No (0)</option>
+                                    <option value="1">Sí (1)</option>
+                                </select>
+                                <span class="text-xs text-gray-500">¿Limita con el río Charles?</span>
+                            </div>
+
+                            <!-- NOX -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    NOX <span class="text-gray-500 text-xs">(0.3-1.0)</span>
+                                </label>
+                                <input type="number" name="NOX" step="0.001" placeholder="0.538"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Concentración de óxidos de nitrógeno">
+                                <span class="text-xs text-gray-500">Concentración de NOx (ppm)</span>
+                            </div>
+
+                            <!-- RM -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    RM <span class="text-gray-500 text-xs">(3-10)</span>
+                                </label>
+                                <input type="number" name="RM" step="0.01" placeholder="6.575"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Número promedio de habitaciones">
+                                <span class="text-xs text-gray-500">Promedio de habitaciones</span>
+                            </div>
+
+                            <!-- AGE -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    AGE <span class="text-gray-500 text-xs">(0-100)</span>
+                                </label>
+                                <input type="number" name="AGE" step="0.01" placeholder="65.2"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Proporción de unidades construidas antes de 1940">
+                                <span class="text-xs text-gray-500">% construidas antes de 1940</span>
+                            </div>
+
+                            <!-- DIS -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    DIS <span class="text-gray-500 text-xs">(1-15)</span>
+                                </label>
+                                <input type="number" name="DIS" step="0.01" placeholder="4.09"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Distancia a centros de empleo">
+                                <span class="text-xs text-gray-500">Distancia a centros de empleo</span>
+                            </div>
+
+                            <!-- RAD -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    RAD <span class="text-gray-500 text-xs">(1-24)</span>
+                                </label>
+                                <input type="number" name="RAD" step="1" placeholder="1"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Índice de accesibilidad a autopistas">
+                                <span class="text-xs text-gray-500">Accesibilidad a autopistas</span>
+                            </div>
+
+                            <!-- TAX -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    TAX <span class="text-gray-500 text-xs">(150-800)</span>
+                                </label>
+                                <input type="number" name="TAX" step="1" placeholder="296"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Tasa de impuesto a la propiedad">
+                                <span class="text-xs text-gray-500">Impuesto por $10,000</span>
+                            </div>
+
+                            <!-- PTRATIO -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    PTRATIO <span class="text-gray-500 text-xs">(10-25)</span>
+                                </label>
+                                <input type="number" name="PTRATIO" step="0.1" placeholder="15.3"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Ratio alumno-profesor">
+                                <span class="text-xs text-gray-500">Ratio alumno-profesor</span>
+                            </div>
+
+                            <!-- B -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    B <span class="text-gray-500 text-xs">(0-400)</span>
+                                </label>
+                                <input type="number" name="B" step="0.01" placeholder="396.9"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="Proporción de población afroamericana">
+                                <span class="text-xs text-gray-500">Índice población afroamericana</span>
+                            </div>
+
+                            <!-- LSTAT -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    LSTAT <span class="text-gray-500 text-xs">(1-40)</span>
+                                </label>
+                                <input type="number" name="LSTAT" step="0.01" placeholder="4.98"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       title="% población con bajo estatus socioeconómico">
+                                <span class="text-xs text-gray-500">% bajo estatus socioeconómico</span>
+                            </div>
+                        </form>
+
+                        <div class="mt-6 flex gap-3">
+                            <button onclick="makePrediction()" 
+                                    class="flex-1 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-semibold">
+                                <i class="fas fa-calculator mr-2"></i>Predecir Precio
+                            </button>
+                            <button onclick="loadSampleData()" 
+                                    class="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300 transition font-semibold">
+                                <i class="fas fa-file-import mr-2"></i>Datos de Ejemplo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Panel -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white rounded-lg shadow-md p-6 sticky top-4">
+                        <h2 class="text-2xl font-bold mb-4 text-gray-800">
+                            <i class="fas fa-dollar-sign mr-2"></i>Resultado
+                        </h2>
+                        <div id="predictionResult" class="text-center py-8">
+                            <i class="fas fa-info-circle text-gray-300 text-5xl mb-3"></i>
+                            <p class="text-gray-500">Completa el formulario y haz clic en "Predecir Precio"</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Training Tab -->
+        <div id="trainingTab" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Training Options -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-800">
+                        <i class="fas fa-cogs mr-2"></i>Opciones de Entrenamiento
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Alpha Ridge</label>
+                            <input type="number" id="alphaRidge" value="1.0" step="0.1" min="0.1" max="100"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">
+                            <p class="text-xs text-gray-500 mt-1">Parámetro de regularización L2 para Ridge</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Alpha Lasso</label>
+                            <input type="number" id="alphaLasso" value="1.0" step="0.1" min="0.1" max="100"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">
+                            <p class="text-xs text-gray-500 mt-1">Parámetro de regularización L1 para Lasso</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Tamaño del Test (%)</label>
+                            <input type="number" id="testSize" value="20" step="5" min="10" max="50"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">
+                            <p class="text-xs text-gray-500 mt-1">Porcentaje de datos para el conjunto de test</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 space-y-3">
+                        <button onclick="trainModels()" 
+                                class="w-full bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition font-semibold">
+                            <i class="fas fa-brain mr-2"></i>Entrenar Modelos
+                        </button>
+                        <button onclick="loadModels()" 
+                                class="w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-semibold">
+                            <i class="fas fa-download mr-2"></i>Cargar Modelos Guardados
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Training Results -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-800">
+                        <i class="fas fa-chart-bar mr-2"></i>Resultados del Entrenamiento
+                    </h2>
+                    <div id="trainingResults" class="text-center py-8">
+                        <i class="fas fa-database text-gray-300 text-5xl mb-3"></i>
+                        <p class="text-gray-500">Entrena o carga los modelos para ver los resultados</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visualization Tab -->
+        <div id="visualizationTab" class="tab-content hidden">
+            <div class="space-y-6">
+                <!-- Correlation Heatmap -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-800">
+                        <i class="fas fa-th mr-2"></i>Matriz de Correlación
+                    </h2>
+                    <div class="chart-container">
+                        <canvas id="correlationChart"></canvas>
+                    </div>
+                    <button onclick="loadCorrelationMatrix()" 
+                            class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+                        <i class="fas fa-sync-alt mr-2"></i>Cargar Matriz de Correlación
+                    </button>
+                </div>
+
+                <!-- Coefficients Comparison -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-800">
+                        <i class="fas fa-balance-scale mr-2"></i>Comparación de Coeficientes
+                    </h2>
+                    <div class="chart-container">
+                        <canvas id="coefficientsChart"></canvas>
+                    </div>
+                    <button onclick="loadCoefficients()" 
+                            class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+                        <i class="fas fa-sync-alt mr-2"></i>Cargar Coeficientes
+                    </button>
+                </div>
+
+                <!-- Residuals Analysis -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-4 text-gray-800">
+                        <i class="fas fa-project-diagram mr-2"></i>Análisis de Residuos
+                    </h2>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Seleccionar Modelo</label>
+                        <select id="residualsModelSelect" 
+                                class="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="linear">Regresión Lineal</option>
+                            <option value="ridge">Ridge</option>
+                            <option value="lasso">Lasso</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="residualsChart"></canvas>
+                    </div>
+                    <button onclick="loadResiduals()" 
+                            class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition">
+                        <i class="fas fa-sync-alt mr-2"></i>Cargar Residuos
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Evaluation Tab -->
+        <div id="evaluationTab" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold mb-4 text-gray-800">
+                    <i class="fas fa-clipboard-check mr-2"></i>Evaluación de Modelos
+                </h2>
+                
+                <button onclick="compareModels()" 
+                        class="mb-6 bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-semibold">
+                    <i class="fas fa-sync-alt mr-2"></i>Cargar Comparación
+                </button>
+
+                <div id="evaluationResults"></div>
+                
+                <!-- Metrics Comparison Chart -->
+                <div class="mt-6">
+                    <h3 class="text-xl font-bold mb-4 text-gray-800">Comparación Visual de Métricas</h3>
+                    <div class="chart-container">
+                        <canvas id="metricsComparisonChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white mt-12 py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p>© 2025 Boston Housing Price Prediction - Proyecto de Machine Learning</p>
+            <p class="text-gray-400 text-sm mt-2">Desarrollado con Flask, Scikit-learn, Tailwind CSS y Chart.js</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="app.js"></script>
+</body>
+</html>
